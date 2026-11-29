@@ -1,0 +1,2 @@
+# Development and test dependencies. The helper itself is Python standard library only.
+hypothesis>=6.100

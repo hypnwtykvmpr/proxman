@@ -1,0 +1,36 @@
+bin/
+dist/
+output/
+.playwright-cli/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+accounts.json
+runtime-*.json
+
+# property-test caches
+.hypothesis/
+tests/.hypothesis/
+
+# property falsification scratch trees
+.falsify-*/
+
+# credential material: never commit, never package (riseup_endpoint writes these)
+*.key
+client.crt
+ca.crt
+cert.json
+eip.json
+riseup-*/
+owner.json
+oracle-keys/
+*.p12
+
+# local dev env and agent/tool state (not product)
+.venv-dev/
+.claude/
+.crush/
+.omc/
+.hive-flow/
+graphify-out/

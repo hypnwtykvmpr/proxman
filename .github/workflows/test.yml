@@ -1,0 +1,89 @@
+name: Verify
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  qualification:
+    name: ${{ matrix.os }} (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            arch: x86_64
+            node_arch: x64
+          - os: windows-2025
+            arch: amd64
+            node_arch: x64
+          - os: macos-15
+            arch: arm64
+            node_arch: arm64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Verify the native runner and interpreter
+        shell: python
+        env:
+          EXPECTED_CPU: ${{ matrix.arch }}
+          EXPECTED_NODE_CPU: ${{ matrix.node_arch }}
+        run: |
+          import os
+          import platform
+          import subprocess
+          import sys
+          import sysconfig
+          from pathlib import Path
+          cpu = platform.machine().lower()
+          if cpu != os.environ['EXPECTED_CPU'] or sysconfig.get_config_var('Py_GIL_DISABLED'):
+              raise SystemExit(f'Unexpected Python runner: {platform.system()} {cpu}')
+          node_cpu = subprocess.check_output(['node', '-p', 'process.arch'], text=True).strip()
+          if node_cpu != os.environ['EXPECTED_NODE_CPU']:
+              raise SystemExit(f'Unexpected Node architecture: {node_cpu}')
+          binary = 'sing-box.exe' if os.name == 'nt' else 'sing-box'
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
+              print(f'PROXMAN_SING_BOX={Path("bin", binary).resolve()}', file=env)
+              print(f'PROXMAN_PYTHON={sys.executable}', file=env)
+      - name: Verify public source and Git index
+        run: python scripts/package.py --check-public
+      - run: python -m pip install -r requirements-dev.txt
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: python scripts/install_core.py
+      - run: npm test
+      - name: Run native Python and tunnel tests
+        shell: python
+        run: |
+          import sys
+          import unittest
+          suite = unittest.TestLoader().discover('tests', pattern='test_*.py')
+          result = unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful() or result.skipped:
+              sys.exit(1)
+      - run: npx playwright install --with-deps chromium
+        if: runner.os == 'Linux'
+      - run: npx playwright install chromium
+        if: runner.os != 'Linux'
+      - name: Verify browser workflows and UI control coverage
+        run: npm run test:browser
+      - name: Keep fixture results and the UI control inventory
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: browser-qa-${{ matrix.os }}-${{ matrix.arch }}
+          path: |
+            output/playwright/qa-results.json
+            output/playwright/ui-controls.json
+          if-no-files-found: error
+          retention-days: 14
+      - name: Verify setup, upgrade, and the native host in a disposable Chrome profile
+        run: node tests/native-messaging.e2e.mjs

@@ -1,0 +1,73 @@
+{
+  "manifest_version": 3,
+  "name": "Proxman \u2014 Free VPN account router",
+  "version": "0.0.1",
+  "minimum_chrome_version": "120",
+  "incognito": "spanning",
+  "description": "Manage free VPN accounts and automatically route selected websites through healthy local gateways.",
+  "icons": {
+    "16": "icons/shield-gate-16.png",
+    "32": "icons/shield-gate-32.png",
+    "48": "icons/shield-gate-48.png",
+    "128": "icons/shield-gate-128.png"
+  },
+  "permissions": [
+    "proxy",
+    "storage",
+    "privacy",
+    "alarms",
+    "activeTab",
+    "webRequest"
+  ],
+  "optional_permissions": ["nativeMessaging"],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://account.protonvpn.com/*",
+        "https://account.proton.me/*"
+      ],
+      "js": [
+        "proton-content.js"
+      ],
+      "run_at": "document_start",
+      "all_frames": false
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "lib/pause.js"
+      ],
+      "matches": [
+        "https://account.protonvpn.com/*",
+        "https://account.proton.me/*"
+      ]
+    },
+    {
+      "resources": ["lib/routing.js"],
+      "matches": ["https://account.protonvpn.com/*", "https://account.proton.me/*"]
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Proxman",
+    "default_icon": {
+      "16": "icons/shield-gate-16.png",
+      "32": "icons/shield-gate-32.png",
+      "48": "icons/shield-gate-48.png",
+      "128": "icons/shield-gate-128.png"
+    }
+  },
+  "options_page": "options.html",
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'; connect-src http://127.0.0.1:*"
+  }
+}

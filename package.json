@@ -1,0 +1,21 @@
+{
+  "name": "proxman",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:py": "python3 scripts/test_py.py",
+    "test:python": "python3 -m unittest discover -s tests -p 'test_*.py' -v",
+    "test:browser": "node tests/browser.e2e.mjs",
+    "verify:media": "node scripts/verify-media.mjs",
+    "build": "python3 scripts/package.py"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "fast-check": "^4.10.3",
+    "playwright": "1.65.1"
+  }
+}
